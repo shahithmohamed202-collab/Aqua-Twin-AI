@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaTwin — Smart Water Distribution Digital Twin</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <div class="brand-icon">💧</div>
+                <div class="brand-name">Aqua<span>Twin</span></div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-group-title">Operations</div>
+                <div class="nav-item active" data-tab="overview">
+                    <span class="nav-icon">📊</span> Overview
+                </div>
+                <div class="nav-item" data-tab="network">
+                    <span class="nav-icon">🕸️</span> Network Digital Twin
+                </div>
+                <div class="nav-item" data-tab="adaptive">
+                    <span class="nav-icon">⚖️</span> Adaptive Allocation
+                </div>
+                <div class="nav-item" data-tab="simulation">
+                    <span class="nav-icon">🔬</span> What-if Simulation
+                </div>
+
+                <div class="nav-group-title">Diagnostics</div>
+                <div class="nav-item" data-tab="trust">
+                    <span class="nav-icon">🛡️</span> Sensor Trust
+                </div>
+                <div class="nav-item" data-tab="waterloss">
+                    <span class="nav-icon">🔍</span> Water Loss
+                </div>
+                <div class="nav-item" data-tab="control">
+                    <span class="nav-icon">⚙️</span> Control & Verification
+                </div>
+                <div class="nav-item" data-tab="history">
+                    <span class="nav-icon">📋</span> History & Events
+                </div>
+
+                <div class="nav-group-title">System</div>
+                <div class="nav-item" data-tab="system">
+                    <span class="nav-icon">🖥️</span> System Status
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="mode-selector">
+                    <div class="mode-label">Operation Mode</div>
+                    <div class="mode-toggle">
+                        <button class="mode-btn active" id="btn-mode-sim">SIMULATION</button>
+                        <button class="mode-btn" id="btn-mode-real">HARDWARE</button>
+                    </div>
+                </div>
+                <div class="system-health">
+                    <span>ESP32 Status</span>
+                    <span class="health-dot" id="esp32-status-dot"></span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-layout">
+            <!-- Top Metadata Header -->
+            <header class="top-header">
+                <div class="header-title" id="page-title">Operations Overview</div>
+                <div class="header-meta">
+                    <span class="state-badge simulated" id="global-source-badge">SIMULATED STATE</span>
+                    <span id="header-timestamp" style="font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);">--:--:--</span>
+                </div>
+            </header>
+
+            <!-- TAB 1: OVERVIEW -->
+            <section id="tab-overview" class="tab-content active">
+                <div class="grid-cols-4">
+                    <div class="card">
+                        <div class="kpi-container">
+                            <span class="kpi-label">Network Health Index</span>
+                            <span class="kpi-value" id="kpi-health">--%</span>
+                            <span class="kpi-sub" id="kpi-health-sub">Calculated from sensor trust</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-container">
+                            <span class="kpi-label">Tank Level</span>
+                            <span class="kpi-value" id="kpi-tank">--%</span>
+                            <span class="kpi-sub" id="kpi-tank-sub">-- L available</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-container">
+                            <span class="kpi-label">Total Main Flow</span>
+                            <span class="kpi-value" id="kpi-flow">-- L/m</span>
+                            <span class="kpi-sub" id="kpi-flow-sub">Pressure: -- bar</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-container">
+                            <span class="kpi-label">Water Loss Warning</span>
+                            <span class="kpi-value" id="kpi-loss">--</span>
+                            <span class="kpi-sub" id="kpi-loss-sub">Difference: -- L/m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-split-73">
+                    <!-- Compact Digital Twin Visualisation -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Live Digital Twin Topology</div>
+                        </div>
+                        <div id="overview-twin-container" class="twin-svg-container">
+                            <!-- SVG injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Current Adaptive Recommendations -->
+                    <div class="card" style="display: flex; flex-direction: column;">
+                        <div class="card-header">
+                            <div class="card-title">Active Allocation Recommendation</div>
+                        </div>
+                        <div id="overview-rec-container" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                            <div class="alert alert-info">Scanning network parameters...</div>
+                            <!-- Recommendations injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: DETAILED NETWORK -->
+            <section id="tab-network" class="tab-content">
+                <div class="grid-split-73">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Hydraulic Network Model View</div>
+                        </div>
+                        <div id="network-twin-container" class="twin-svg-container" style="height: 500px;">
+                            <!-- SVG injected dynamically -->
+                        </div>
+                    </div>
+                    <!-- Telemetry Drawer / Sidebar Inspector -->
+                    <div class="card" id="network-inspector">
+                        <div class="card-header">
+                            <div class="card-title">Component Inspector</div>
+                        </div>
+                        <div id="inspector-content">
+                            <p style="color: var(--text-muted);">Select a component from the topology map to inspect live telemetry and validation metrics.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: ADAPTIVE ALLOCATION -->
+            <section id="tab-adaptive" class="tab-content">
+                <div class="grid-split-73">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Demand-Based Balance Comparison</div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div>
+                                <h3 style="font-size: 12px; font-weight:600; text-transform:uppercase; margin-bottom:10px; color: var(--text-secondary);">Current Configuration</h3>
+                                <div id="adaptive-current-list"></div>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 12px; font-weight:600; text-transform:uppercase; margin-bottom:10px; color: var(--color-blue);">Recommended Configuration</h3>
+                                <div id="adaptive-proposed-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div class="card-header">
+                            <div class="card-title">Recommendation Rationale</div>
+                        </div>
+                        <div id="adaptive-rec-rationale" style="flex:1;">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: WHAT-IF SIMULATION -->
+            <section id="tab-simulation" class="tab-content">
+                <div class="grid-split-37">
+                    <!-- Left: Override controllers -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Simulation Override Workspace</div>
+                        </div>
+                        <form id="simulation-form">
+                            <h3 style="font-size: 11px; text-transform:uppercase; color:var(--text-secondary); margin-bottom:10px;">Simulated Zone Demands (L/min)</h3>
+                            <div class="form-group">
+                                <label class="form-label">Zone A Demand</label>
+                                <div class="slider-control">
+                                    <input type="range" id="sim-demand-A" class="slider-input" min="0" max="6" step="0.1" value="2.0">
+                                    <span class="slider-val" id="val-sim-demand-A">2.0</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Zone B Demand</label>
+                                <div class="slider-control">
+                                    <input type="range" id="sim-demand-B" class="slider-input" min="0" max="6" step="0.1" value="2.0">
+                                    <span class="slider-val" id="val-sim-demand-B">2.0</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Zone C Demand</label>
+                                <div class="slider-control">
+                                    <input type="range" id="sim-demand-C" class="slider-input" min="0" max="6" step="0.1" value="2.0">
+                                    <span class="slider-val" id="val-sim-demand-C">2.0</span>
+                                </div>
+                            </div>
+
+                            <h3 style="font-size: 11px; text-transform:uppercase; color:var(--text-secondary); margin-top:20px; margin-bottom:10px;">Physical State Alterations</h3>
+                            <div class="form-group">
+                                <label class="form-label">Tank Level (%)</label>
+                                <div class="slider-control">
+                                    <input type="range" id="sim-tank-level" class="slider-input" min="0" max="100" step="5" value="100">
+                                    <span class="slider-val" id="val-sim-tank">100%</span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Pump Capacity (%)</label>
+                                <div class="slider-control">
+                                    <input type="range" id="sim-pump-cap" class="slider-input" min="0" max="100" step="5" value="100">
+                                    <span class="slider-val" id="val-sim-pump">100%</span>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 15px;">Evaluate Scenario</button>
+                        </form>
+                    </div>
+
+                    <!-- Right: Results Comparison -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Scenario Evaluation Grid</div>
+                        </div>
+                        <div id="simulation-results-container">
+                            <p style="color:var(--text-muted);">Adjust parameters and run the evaluation to compare current state with simulated scenarios.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: SENSOR TRUST -->
+            <section id="tab-trust" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Telemetry Sensor Trust Audits</div>
+                        <span class="badge badge-blue" id="trust-network-confidence">Overall Network Trust: --%</span>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Sensor ID</th>
+                                <th>Type</th>
+                                <th>Reported Value</th>
+                                <th>Source</th>
+                                <th>Calculated Trust</th>
+                                <th>Quality Status</th>
+                                <th>Diagnostic Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trust-table-body">
+                            <!-- Rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 6: WATER LOSS -->
+            <section id="tab-waterloss" class="tab-content">
+                <div class="grid-split-73">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Flow Balance Discrepancy Chart</div>
+                        </div>
+                        <div style="height: 350px;">
+                            <canvas id="waterloss-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                        <div class="card-header">
+                            <div class="card-title">Water Balance Assessment</div>
+                        </div>
+                        <div id="waterloss-assessment-content">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 7: CONTROL & VERIFICATION -->
+            <section id="tab-control" class="tab-content">
+                <div class="grid-split-73">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Active Commands & Verification Queue</div>
+                        </div>
+                        <div id="control-active-command-container">
+                            <p style="color: var(--text-muted); padding: 20px 0;">No active control loops running. Recommendations must be approved from the "Adaptive Allocation" view.</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Recent Command History</div>
+                        </div>
+                        <div id="control-history-container" style="max-height: 400px; overflow-y: auto;">
+                            <!-- Historical commands table/list -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 8: HISTORY & EVENTS -->
+            <section id="tab-history" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">System Audit Log Trail</div>
+                        <div style="display: flex; gap: 10px;">
+                            <select id="history-severity-filter" class="form-control" style="width: 150px; padding: 4px 8px;">
+                                <option value="">All Severities</option>
+                                <option value="INFO">Info Only</option>
+                                <option value="WARNING">Warning Only</option>
+                                <option value="CRITICAL">Critical Only</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Severity</th>
+                                <th>Type</th>
+                                <th>Context (Sensor/Zone)</th>
+                                <th>Event Message</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB 9: SYSTEM STATUS -->
+            <section id="tab-system" class="tab-content">
+                <div class="grid-cols-3">
+                    <!-- Simulator details -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Simulation Driver Status</div>
+                        </div>
+                        <div id="system-sim-driver-details">
+                            <p>Calibration points loaded: <strong id="system-cal-points-count">--</strong></p>
+                            <p>Simulation Time-Step: <strong>1.0s</strong></p>
+                            <p>Hydraulic Model: <strong>Non-linear Cv Curves</strong></p>
+                        </div>
+                    </div>
+
+                    <!-- Hardware settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">ESP32 Ingestion Settings</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Microcontroller Host IP</label>
+                            <input type="text" id="sys-esp32-ip" class="form-control" value="192.168.1.100" style="font-family: var(--font-mono);">
+                        </div>
+                        <button class="btn btn-secondary" id="btn-save-esp-settings">Save Connectivity</button>
+                    </div>
+
+                    <!-- Database health -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Database Storage Health</div>
+                        </div>
+                        <div id="system-db-details">
+                            <p>DB engine: <strong>SQLite 3</strong></p>
+                            <p>DB location: <strong style="font-size: 11px; word-break: break-all;">backend/database/aquatwin.db</strong></p>
+                            <button class="btn btn-danger" id="btn-clear-db" style="margin-top: 15px;">Purge Telemetry History</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals Backdrop -->
+    <div id="modal-container" style="display: none;"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
